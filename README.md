@@ -201,8 +201,6 @@ Check that the weekday counts sum to the ad-group totals from Test 1. The conver
 
 ### Step 2 — Calculate expected counts and chi-square in Google Sheets
 
-### Step 2 — Calculate expected counts and chi-square in Google Sheets
-
 Only the ad group is used (564,577 users, 14,423 converted). The SQL output from Step 1 fills the white columns. The formulas fill the yellow columns.
 
 <img width="2788" height="1126" alt="image" src="https://github.com/user-attachments/assets/20f8dc0b-0996-4d8f-9f2f-231592e43e83" />
