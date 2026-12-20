@@ -84,7 +84,9 @@ select "test group",
 FROM final_table;
 ```
 
-> **Image placeholder 1:** Replace this line with the exploratory impression-share SQL output screenshot from the document.
+##### Output:
+<img width="975" height="203" alt="image" src="https://github.com/user-attachments/assets/42ae35aa-f691-42c0-8c79-2b270e627008" />
+
 
 ### Step 2 — Prepare user-level inputs from `marketing_ab`
 
@@ -180,7 +182,9 @@ on ptu."most ads day" = pcu."most ads day"
 select * from joined_data
 ```
 
-> **Image placeholder 2:** Replace this line with the peak-day SQL output screenshot from the document.
+###### Output
+<img width="975" height="329" alt="image" src="https://github.com/user-attachments/assets/68181ec7-c949-4f92-a644-14f713d6cc3f" />
+
 
 | Peak exposure weekday | Users | Converted | Not converted | Conversion rate |
 | --- | ---: | ---: | ---: | ---: |
