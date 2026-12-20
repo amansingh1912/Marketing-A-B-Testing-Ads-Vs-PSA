@@ -201,20 +201,93 @@ Check that the weekday counts sum to the ad-group totals from Test 1. The conver
 
 ### Step 2 — Calculate expected counts and chi-square in Google Sheets
 
-Use one row per weekday (rows 2–8). In the worksheet layout from the analysis, column `C` is total users and `D` is observed converters. Use the formulas below and fill the row-level formulas down through row 8.
+### Step 2 — Calculate expected counts and chi-square in Google Sheets
 
-| Cell | Purpose | Formula |
-| --- | --- | --- |
-| `K2` | Overall ad-group conversion rate under `H₀` | `=SUM(D2:D8)/SUM(C2:C8)` |
-| `E2` | Expected converters | `=C2*$K$2` |
-| `F2` | Observed non-converters | `=C2-D2` |
-| `G2` | Expected non-converters | `=C2*(1-$K$2)` |
-| `I2` | Weekday contribution from both outcome cells | `=(D2-E2)^2/E2+(F2-G2)^2/G2` |
-| `I9` | Total chi-square statistic | `=SUM(I2:I8)` |
-| `K3` | Right-tail p-value with 6 degrees of freedom | `=CHISQ.DIST.RT(I9,6)` |
-| `K4` | Critical value at `α = 0.02` | `=CHISQ.INV.RT(0.02,6)` |
+Only the ad group is used (564,577 users, 14,423 converted). The SQL output from Step 1 fills the white columns. The formulas fill the yellow columns.
 
-For example, Monday had 2,778 observed converters versus about 2,135 expected under independence. Both converters and non-converters contribute to the statistic. Keep expected counts unrounded in the formulas. The test has `(7 − 1) × (2 − 1) = 6` degrees of freedom.
+<img width="2788" height="1126" alt="image" src="https://github.com/user-attachments/assets/20f8dc0b-0996-4d8f-9f2f-231592e43e83" />
+
+
+**Sheet layout (rows 2–8 = one row per most_ads_day)**
+
+| Column | Header | Source |
+|---|---|---|
+| A | test_group | SQL output |
+| B | most_ads_day | SQL output |
+| C | total_users | SQL output |
+| D | converted (Observed) | SQL output |
+| E | converted (Expected) | Yellow, formula |
+| F | non-converted (Observed) | Yellow, formula |
+| G | non-converted (Expected) | Yellow, formula |
+| H | conv_pct | Observed conversion % per day |
+| I | chi-square (per day) | Yellow, formula |
+
+**2.1 Start with the overall conversion rate**
+
+Under H₀ (ad conversion does not depend on the peak-ad day), every day should convert at the same overall rate.
+
+- `K2 = SUM(D2:D8)/SUM(C2:C8)` = 14,423 / 564,577 = **0.025547** (2.55%)
+
+Keep this cell unrounded. It drives every expected count.
+
+**2.2 Expected counts, from the overall rate**
+
+| Cell | Meaning | Formula |
+|---|---|---|
+| E2 | Expected converters = day users × overall rate | `=C2*$K$2` |
+| F2 | Observed non-converters = users − converted | `=C2-D2` |
+| G2 | Expected non-converters = day users × (1 − overall rate) | `=C2*(1-$K$2)` |
+
+`$K$2` is anchored so the same rate is used when the formula is copied down to row 8. Expected counts are what we would see if the day made no difference. They are not real users, so decimals are fine.
+
+**2.3 Chi-square for each day**
+
+The formula is **χ² = Σ (Observed − Expected)² ÷ Expected**. For each day it is applied to both cells, converted and non-converted:
+
+- `I2 = (D2-E2)^2/E2 + (F2-G2)^2/G2`
+
+Subtract first, then square, then divide by the expected count. Squaring makes every gap positive, so over-performing and under-performing days both add to the total. Dividing by the expected count makes a gap matter more when the expected count is small.
+
+**2.4 Worked example (Monday)**
+
+- Expected converters = 83,571 × 0.025547 = 2,134.95 (observed 2,778)
+- Gap = 2,778 − 2,134.95 = +643.05
+- Converted part = 643.05² ÷ 2,134.95 = 193.69
+- Expected non-converters = 83,571 − 2,134.95 = 81,436.05 (observed 80,793, gap −643.05)
+- Non-converted part = 643.05² ÷ 81,436.05 = 5.08
+- **Monday chi-square = 193.69 + 5.08 = 198.76**
+
+Both cells share the same gap with opposite signs, so the non-converted part is small. It is included because the test covers the whole 2-column table.
+
+**2.5 All days, then the total**
+
+| most_ads_day | Users | Converted (O) | Converted (E) | Non-conv (O) | Non-conv (E) | Chi-square |
+|---|---|---|---|---|---|---|
+| Monday | 83,571 | 2,778 | 2,134.95 | 80,793 | 81,436.05 | 198.76 |
+| Tuesday | 74,572 | 2,270 | 1,905.06 | 72,302 | 72,666.94 | 71.74 |
+| Wednesday | 77,418 | 1,963 | 1,977.76 | 75,455 | 75,440.24 | 0.11 |
+| Thursday | 79,077 | 1,711 | 2,020.15 | 77,366 | 77,056.85 | 48.55 |
+| Friday | 88,805 | 1,995 | 2,268.66 | 86,810 | 86,536.34 | 33.88 |
+| Saturday | 78,802 | 1,679 | 2,013.12 | 77,123 | 76,788.88 | 56.91 |
+| Sunday | 82,332 | 2,027 | 2,103.30 | 80,305 | 80,228.70 | 2.84 |
+| **Total** | **564,577** | **14,423** | | | | **412.79** |
+
+- `I9 = SUM(I2:I8)` = **412.79**, the chi-square statistic for the whole table.
+
+Monday and Tuesday convert above the overall rate. Thursday, Friday and Saturday convert below it. Wednesday and Sunday sit close to it.
+
+**2.6 Decision**
+
+| Cell | Quantity | Formula | Result |
+|---|---|---|---|
+| (by hand) | Degrees of freedom | (7 days − 1) × (2 outcomes − 1) | 6 |
+| K4 | Critical value at α = 0.02 | `=CHISQ.INV.RT(0.02,6)` | 15.03 |
+| K3 | p-value | `=CHISQ.DIST.RT(I9,6)` | ≈ 4.96 × 10⁻⁸⁶ |
+
+- 412.79 is far above 15.03 and p is far below 0.02, so **reject H₀**.
+- Only the right tail is used. Squared gaps can only push the statistic upward, and a large value means the observed counts differ a lot from the expected ones.
+- Effect size: Cramér's V = √(412.79 / 564,577) ≈ **0.027**. The result is statistically significant but practically small.
+- This test shows that conversion differs by peak-ad day. It does not show which days differ. Day-level follow-ups come later.
 
 ### Decision and interpretation
 
@@ -222,6 +295,4 @@ Reject `H₀`: **χ²(6) = 412.79**, above the critical value of **15.03**, with
 
 ## Conclusion and next steps
 
-* **Use the randomized comparison to evaluate scaling.** The ad lifted user conversion by 0.77 percentage points versus PSA. Combine the incremental conversion estimate with campaign costs and value per conversion before increasing spend.
-* **Use weekday results to formulate a new experiment, not to change the schedule outright.** Randomize a scheduling or frequency-cap change to measure its effect directly.
 * **Keep follow-up analyses separate from completed results.** Pairwise weekday comparisons, peak-hour analysis, and exposure-frequency analysis are not reported here. Define and adjust for multiple comparisons if pursuing them.
